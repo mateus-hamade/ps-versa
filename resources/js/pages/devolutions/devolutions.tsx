@@ -62,30 +62,14 @@ export default function Devolutions({ institutions }: DevolutionsProps) {
                             { key: "address", label: "Endereço" },
                             { key: "phone", label: "Telefone" },
                             { key: "email", label: "Email" },
-                            { key: "devolutions", label: "Devoluções" },
                         ]}
                         data={institutions.map(institution => {
-                            let totalDevolutions = 0;
-                            
-                            if (institution.distributions) {
-                                institution.distributions.forEach(distribution => {
-                                    if (distribution.declarations) {
-                                        distribution.declarations.forEach(declaration => {
-                                            if (declaration.devolutions && declaration.devolutions.length > 0) {
-                                                totalDevolutions += declaration.devolutions.length;
-                                            }
-                                        });
-                                    }
-                                });
-                            }
-
                             return {
                                 name: institution.name || "—",
                                 code: institution.code || "—",
                                 address: institution.address || "—",
                                 phone: institution.phone || "—",
                                 email: institution.email || "—",
-                                devolutions: totalDevolutions > 0 ? `${totalDevolutions} devoluções` : "Nenhuma",
                             }
                         })}
                         actions={["view"]}

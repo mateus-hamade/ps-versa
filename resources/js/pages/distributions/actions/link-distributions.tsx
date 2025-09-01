@@ -72,7 +72,6 @@ export function LinkDistributions({
         setData(name as keyof typeof data, value)
     }
 
-
     return (
         <Dialog
             open={isModalOpen}

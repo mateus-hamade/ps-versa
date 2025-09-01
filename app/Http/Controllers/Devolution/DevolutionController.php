@@ -27,6 +27,15 @@ class DevolutionController extends Controller {
     }
 
     public function store(Request $request) {
-        
+        $declaration = Declaration::findOrFail($request->input("declaration_id"));
+
+        $devolution = Devolution::create([
+            "distribution_id" => $declaration->distribution_id,
+            "declaration_id" => $declaration->id,
+            "status" => $request->input("status"),
+            "return_date" => now()->toDateString()
+        ]);
+
+        return back()->with("message", "Devolução registrada com sucesso!");
     }
 }

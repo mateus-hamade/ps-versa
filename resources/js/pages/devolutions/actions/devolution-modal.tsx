@@ -11,6 +11,8 @@ interface DevolutionModalProps {
 }
 
 export default function DevolutionModal({ isOpen, onClose, declaration, onConfirm }: DevolutionModalProps) {
+    const [selectedStatus, setSelectedStatus] = useState<string>("")
+
     const status = {
         "used": {
             "label": "Usada",
@@ -26,12 +28,9 @@ export default function DevolutionModal({ isOpen, onClose, declaration, onConfir
         }
     }
 
-    const [selectedStatus, setSelectedStatus] = useState<string>("")
-
     const handleConfirm = async () => {
         if (declaration && selectedStatus) {
             await onConfirm(declaration.id, selectedStatus)
-            setSelectedStatus("")
             onClose()
         }
     }
@@ -67,10 +66,10 @@ export default function DevolutionModal({ isOpen, onClose, declaration, onConfir
                                 
                                 <div className="flex items-center gap-2 bg-gray-50 p-3 rounded-lg">
                                     <p className="text-xs text-gray-600 mb-1">Status atual:</p>
-                                    <span className={`${status[declaration.status].style} 
+                                    <span className={`${status[declaration.status]?.style || 'bg-gray-100 text-gray-800 border border-gray-200'} 
                                         px-2 py-1 rounded-full text-xs font-medium`}
                                     >
-                                        {status[declaration.status].label}
+                                        {status[declaration.status]?.label || declaration.status}
                                     </span>
                                 </div>
                             </div>

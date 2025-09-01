@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import Declaration from "@/models/declaration"
 import DevolutionModal from "./devolution-modal"
+import { router } from "@inertiajs/react"
 
 interface LinkDevolutionProps {
     isOpen: boolean
@@ -14,37 +15,24 @@ interface LinkDevolutionProps {
 }
 
 export default function LinkDevolution({ isOpen, onClose, institution }: LinkDevolutionProps) {
-    const [declarationToDevolve, setDeclarationToDevolve] = useState<Declaration>()
     const [isDevolutionOpen, setIsDevolutionOpen] = useState(false)
+    const [selectedDeclaration, setSelectedDeclaration] = useState<Declaration | undefined>(undefined)
 
     const handleDevolutionConfirm = async (declarationId: number, newStatus: string) => {
-        try {
-            const response = await fetch("/devolutions", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    "Accept": "application/json"
-                },
-                body: JSON.stringify({
-                    declaration_id: declarationId,
-                    status: newStatus
-                })
-            })
+        if (!declarationId || !newStatus) return
 
-            const data = await response.json()
-
-            if (response.ok && data.success) {
-                alert("Devolução realizada com sucesso!")
-                onClose() // Fecha o modal após sucesso
-                window.location.reload() // Recarrega a página para atualizar os dados
-            } else {
-                alert(`Erro: ${data.message || 'Erro ao processar a devolução.'}`)
-            }
-        } catch (error) {
-            console.error('Erro na requisição:', error)
-            alert("Erro ao processar a devolução. Verifique sua conexão.")
-        }
+        console.log('Dados recebidos:', { declarationId, newStatus })
+        
+        router.post("/devolutions", {
+            declaration_id: declarationId,
+            status: newStatus
+        }, {
+            onSuccess: () => {
+                setIsDevolutionOpen(false)
+                setSelectedDeclaration(undefined)
+                onClose()
+            },
+        })
     }
 
     const status = {
@@ -64,7 +52,7 @@ export default function LinkDevolution({ isOpen, onClose, institution }: LinkDev
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl max-h-[85vh] overflow-auto">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Building className="h-5 w-5" />
@@ -97,9 +85,9 @@ export default function LinkDevolution({ isOpen, onClose, institution }: LinkDev
                                                         }
                                                     </span>
                                                     {hasDevolutions && (
-                                                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                                                        <Badge variant="secondary" className="bg-green-100 text-green-800 border border-green-200">
                                                             Com devoluções
-                                                        </span>
+                                                        </Badge>
                                                     )}
                                                 </div>
                                                 <Badge variant="secondary" className="bg-gray-100 text-gray-700">
@@ -120,35 +108,39 @@ export default function LinkDevolution({ isOpen, onClose, institution }: LinkDev
                                                                     <div key={declaration.id} 
                                                                         className="flex items-center justify-between gap-3 p-3 bg-white rounded-lg border border-gray-100"
                                                                     >
-                                                                        <div className="flex items-center gap-3">
+                                                                        <div className="flex items-center gap-3 flex-1">
                                                                             <span className="text-sm font-medium text-gray-900">
                                                                                 Declaração #{declaration.number}
                                                                             </span>
-                                                                            <span className={`${status[declaration.status].style} 
-                                                                                px-2 py-1 rounded-full text-xs font-medium`}
-                                                                            >
-                                                                                {status[declaration.status].label}
-                                                                            </span>
+                                                                            {!hasDevolution && (
+                                                                                <Badge variant="secondary" className={`${status[declaration.status].style}`}>
+                                                                                    {status[declaration.status].label}
+                                                                                </Badge>
+                                                                            )}
                                                                             {hasDevolution && declaration.devolutions && (
-                                                                                <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
-                                                                                    Devolvida em {new Date(declaration.devolutions[0].return_date).toLocaleDateString("pt-BR")}
-                                                                                </span>
+                                                                                <div className="flex items-center gap-2">
+                                                                                    <Badge variant="secondary" className="bg-blue-100 text-blue-800 border border-blue-200">
+                                                                                        Devolvida em {new Date(declaration.devolutions[0].return_date).toLocaleDateString("pt-BR")}
+                                                                                    </Badge>
+                                                                                    <Badge variant="secondary" className={`${status[declaration.devolutions[0].status].style}`}>
+                                                                                        {status[declaration.devolutions[0].status].label}
+                                                                                    </Badge>
+                                                                                </div>
                                                                             )}
                                                                         </div>
-                                                                        <Button 
-                                                                            variant="outline" 
-                                                                            size="sm"
-                                                                            className="text-xs px-3 py-1 h-7"
-                                                                            disabled={hasDevolution}
-                                                                            onClick={() => {
-                                                                                if (!hasDevolution) {
-                                                                                    setDeclarationToDevolve(declaration)
+                                                                        {!hasDevolution && (
+                                                                            <Button 
+                                                                                variant="outline" 
+                                                                                size="sm"
+                                                                                className="text-xs px-3 py-1 h-7 flex-shrink-0"
+                                                                                onClick={() => {
+                                                                                    setSelectedDeclaration(declaration)
                                                                                     setIsDevolutionOpen(true)
-                                                                                }
-                                                                            }}
-                                                                        >
-                                                                            {hasDevolution ? "Devolvida" : "Devolver"}
-                                                                        </Button>
+                                                                                }}
+                                                                            >
+                                                                                Devolver
+                                                                            </Button>
+                                                                        )}
                                                                     </div>
                                                                 )
                                                             })}
@@ -185,7 +177,7 @@ export default function LinkDevolution({ isOpen, onClose, institution }: LinkDev
                 <DevolutionModal
                     isOpen={isDevolutionOpen}
                     onClose={() => setIsDevolutionOpen(false)}
-                    declaration={declarationToDevolve}
+                    declaration={selectedDeclaration}
                     onConfirm={handleDevolutionConfirm}
                 />
             </DialogContent>
