@@ -13,6 +13,17 @@ composer install
 npm install
 ```
 
+Gere o .env:
+```
+cp .env.example .env
+php artisan key:generate
+```
+
+Altere a url:
+```
+APP_URL=http://localhost:8000
+```
+
 Instacie o SQLite:
 ```
 php artisan migrate
